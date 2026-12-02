@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f6f8fc"><title>اجوپک | AJOPACK</title>
+<style>
+:root{--blue:#2878c8;--ink:#17202c;--muted:#687386;--line:#e5eaf1}
+*{box-sizing:border-box}body{margin:0;font-family:Tahoma,Arial,sans-serif;background:linear-gradient(135deg,#f7f9fd,#eaf2fb);color:var(--ink);min-height:100vh}
+.wrap{max-width:1080px;margin:auto;padding:22px}.top{display:flex;align-items:center;justify-content:space-between;padding:10px 0 24px}
+.brand{display:flex;align-items:center;gap:12px;font-size:23px;font-weight:800}.mark{width:48px;height:48px;border-radius:16px;background:linear-gradient(145deg,#151b25,#438bd0);display:grid;place-items:center;color:#fff;font-size:30px;font-weight:900;box-shadow:0 8px 20px #1c5d9b33}
+.pill{font-size:12px;color:#526174;background:#fff;border:1px solid var(--line);border-radius:30px;padding:9px 14px}
+main{display:grid;grid-template-columns:1.1fr .9fr;gap:24px;align-items:stretch;margin-top:5vh}
+.hero,.panel{background:#ffffffed;border:1px solid #e8edf4;border-radius:28px;box-shadow:0 20px 60px #243b5910}
+.hero{padding:clamp(28px,5vw,58px);display:flex;flex-direction:column;justify-content:center;min-height:490px}
+.eyebrow{color:var(--blue);font-weight:700;font-size:14px}.hero h1{font-size:clamp(32px,5vw,54px);line-height:1.35;margin:14px 0}.hero p{font-size:17px;line-height:2;color:var(--muted);max-width:540px}
+.features{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}.features span{background:#f2f6fc;border:1px solid #e6edf7;border-radius:14px;padding:10px 13px;font-size:13px}
+.panel{padding:30px;max-width:440px;width:100%;justify-self:center;align-self:center}
+.panel h2{margin:0 0 8px;font-size:25px}.sub{color:var(--muted);font-size:13px;line-height:1.8;margin:0 0 22px}
+label{display:block;font-size:13px;font-weight:700;margin:14px 0 7px}
+input{width:100%;padding:14px 15px;border:1px solid #dce3ed;border-radius:13px;font:inherit;font-size:14px;outline:none;background:#fff}
+input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #2878c81a}
+button{font:inherit;cursor:pointer;border:0;border-radius:13px;padding:14px 16px;font-weight:700}
+.primary{background:var(--blue);color:white;width:100%;margin-top:18px;box-shadow:0 8px 18px #2878c833}
+.primary:disabled{opacity:.65;cursor:wait}.link{background:transparent;color:var(--blue);padding:10px 4px;font-size:13px}
+.row{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+.notice{display:none;margin-top:15px;padding:12px 14px;border-radius:12px;font-size:13px;line-height:1.8;background:#f2f6fc;color:#31435a;overflow-wrap:anywhere}
+.notice.show{display:block}.notice.err{background:#fff1f0;color:#a52b25}
+.home{display:none;text-align:center}.home .mark{margin:0 auto 18px;width:70px;height:70px;font-size:42px}
+.home h2{font-size:25px}.home p{color:var(--muted);line-height:1.9}
+footer{text-align:center;color:#8792a2;font-size:12px;padding:30px}
+@media(max-width:780px){main{grid-template-columns:1fr;margin-top:0}.hero{min-height:0;padding:28px}.hero p{font-size:15px}.panel{max-width:none}.top{padding-bottom:18px}}
+</style></head>
+<body><div class="wrap">
+<header class="top"><div class="brand"><div class="mark">A</div><span>اجوپک</span></div><div class="pill">AJOPACK · نسخه وب</div></header>
+<main>
+<section class="hero"><div class="eyebrow">یک شروع تازه، یک فضای یکپارچه</div><h1>همه‌چیز برای ارتباط،<br>در یک جا.</h1>
+<p>به اجوپک خوش آمدید. این نسخه اولیه وب، درگاه ورود و ساخت حساب کاربری شماست؛ زیرساخت توسعه امکانات پیام‌رسان در ادامه تکمیل می‌شود.</p>
+<div class="features"><span>ورود امن</span><span>ثبت‌نام ایمیلی</span><span>بازیابی رمز عبور</span></div></section>
+<section class="panel">
+<div id="authView"><h2 id="heading">خوش آمدید</h2><p class="sub" id="subtitle">برای ورود به حساب اجوپک اطلاعات خود را وارد کنید.</p>
+<form id="authForm"><label for="email">ایمیل</label><input id="email" type="email" autocomplete="email" placeholder="name@example.com" required>
+<label for="password">رمز عبور</label><input id="password" type="password" autocomplete="current-password" minlength="8" placeholder="حداقل ۸ نویسه" required>
+<div class="row"><button type="button" class="link" id="forgot">فراموشی رمز عبور</button><button type="button" class="link" id="toggle">ثبت‌نام</button></div>
+<button class="primary" id="submit" type="submit">ورود به اجوپک</button></form><div class="notice" id="notice" role="status"></div></div>
+<div class="home" id="homeView"><div class="mark">A</div><h2>به اجوپک خوش آمدید</h2><p id="userEmail"></p><p>حساب شما با موفقیت وارد شد. امکانات پیام‌رسان در مرحله بعد به این نسخه اضافه می‌شوند.</p><button class="primary" id="logout">خروج از حساب</button></div>
+</section></main><footer>AJOPACK © 2026</footer></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL='https://rbgfherwrbbsdramirpn.supabase.co';
+// Public publishable key for this Supabase project:
+const SUPABASE_ANON_KEY='sb_publishable_cmgCshvHYK6LdJz49xL3og_-zTDt9pA';
+const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+const $=id=>document.getElementById(id);let signup=false;
+function notice(message,error=false){$('notice').textContent=message;$('notice').className='notice show'+(error?' err':'');}
+function mode(){$('heading').textContent=signup?'ساخت حساب کاربری':'خوش آمدید';$('subtitle').textContent=signup?'برای ساخت حساب اجوپک ایمیل و رمز عبور خود را وارد کنید.':'برای ورود به حساب اجوپک اطلاعات خود را وارد کنید.';$('submit').textContent=signup?'ایجاد حساب':'ورود به اجوپک';$('toggle').textContent=signup?'ورود به حساب':'ثبت‌نام';$('password').autocomplete=signup?'new-password':'current-password';$('notice').className='notice';}
+$('toggle').onclick=()=>{signup=!signup;mode();};
+$('authForm').onsubmit=async e=>{e.preventDefault();const email=$('email').value.trim(),password=$('password').value;$('submit').disabled=true;$('submit').textContent='لطفاً صبر کنید…';
+try{if(signup){const {data,error}=await client.auth.signUp({email,password,options:{emailRedirectTo:location.href.split('#')[0]}});if(error)throw error;if(data.session)showHome(data.user);else notice('ثبت‌نام انجام شد. ایمیل خود را برای تأیید حساب بررسی کنید. پوشه هرزنامه را هم ببینید.');}
+else{const {data,error}=await client.auth.signInWithPassword({email,password});if(error)throw error;showHome(data.user);}}
+catch(err){notice(err.message||'خطا در ارتباط با سرور',true);}
+finally{$('submit').disabled=false;$('submit').textContent=signup?'ایجاد حساب':'ورود به اجوپک';}};
+$('forgot').onclick=async()=>{const email=$('email').value.trim();if(!email){notice('ابتدا ایمیل را وارد کنید.',true);return;}try{const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:location.href.split('#')[0]});if(error)throw error;notice('لینک بازیابی رمز عبور به ایمیل شما ارسال شد.');}catch(e){notice(e.message,true);}};
+function showHome(user){$('authView').style.display='none';$('homeView').style.display='block';$('userEmail').textContent=user?.email||'';}
+$('logout').onclick=async()=>{await client.auth.signOut();$('homeView').style.display='none';$('authView').style.display='block';signup=false;mode();};
+client.auth.getSession().then(({data})=>{if(data.session)showHome(data.session.user);});
+client.auth.onAuthStateChange((event,session)=>{if(session)showHome(session.user);});
+</script></body></html>
