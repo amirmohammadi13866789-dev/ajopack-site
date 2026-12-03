@@ -41,6 +41,27 @@ input{width:100%;border:1px solid var(--line);border-radius:11px;padding:12px;ba
 
   <section id="messenger" class="hidden">
     <div class="row" style="justify-content:space-between;margin:16px 2px"><div id="welcome" class="muted"></div><button id="logout" class="ghost">خروج</button></div>
+    <section class="panel stack" style="margin:12px 0">
+      <div class="row" style="align-items:center">
+        <div class="avatar" id="profileAvatar">A</div>
+        <div style="flex:1">
+          <strong id="myProfileName">پروفایل من</strong>
+          <div class="muted" id="myProfileUsername"></div>
+        </div>
+        <button id="editProfileBtn" class="secondary">ویرایش پروفایل</button>
+      </div>
+      <div id="profileDetails" class="row muted" style="flex-wrap:wrap">
+        <span id="profileFullName"></span><span id="profilePhone"></span>
+      </div>
+      <div id="profileEditor" class="stack hidden">
+        <div class="row"><input id="editFirstName" placeholder="نام"><input id="editLastName" placeholder="نام خانوادگی"></div>
+        <input id="editDisplayName" placeholder="نام نمایشی">
+        <input id="editUsername" placeholder="نام کاربری">
+        <input id="editPhone" placeholder="شماره موبایل">
+        <div class="row"><button id="saveEditedProfile">ذخیره تغییرات</button><button id="cancelEditProfile" class="ghost">انصراف</button></div>
+        <div id="editProfileMsg" class="muted"></div>
+      </div>
+    </section>
     <div class="app">
       <aside class="panel side">
         <div class="side-head"><strong>گفت‌وگوها</strong><button id="refresh" class="ghost">بروزرسانی</button></div>
@@ -107,7 +128,39 @@ input{width:100%;border:1px solid var(--line);border-radius:11px;padding:12px;ba
    if(error){msg('profileMsg',error.message);return;}
    await enterApp();
  };
- async function enterApp(){const {data}=await db.from('profiles').select('id,first_name,last_name,display_name,username,avatar_url').eq('id',user.id).single();profile=data;hide('auth');hide('profileSetup');show('messenger');$('welcome').textContent='سلام '+(profile.display_name||profile.first_name||'');await loadChats();}
+ async function enterApp(){const {data}=await db.from('profiles').select('id,first_name,last_name,display_name,username,avatar_url').eq('id',user.id).single();profile=data;hide('auth');hide('profileSetup');show('messenger');$('welcome').textContent='سلام '+(profile.display_name||profile.first_name||'');renderMyProfile();await loadChats();}
+ function renderMyProfile(){
+   if(!profile)return;
+   $('myProfileName').textContent=profile.display_name||'پروفایل من';
+   $('myProfileUsername').textContent=profile.username?'@'+profile.username:'';
+   $('profileFullName').textContent=[profile.first_name,profile.last_name].filter(Boolean).join(' ');
+   $('profilePhone').textContent=profile.phone_e164||'شماره‌ای ثبت نشده';
+   $('profileAvatar').textContent=(profile.display_name||profile.first_name||'A').trim().slice(0,1).toUpperCase();
+ }
+ $('editProfileBtn').onclick=()=>{
+   $('editFirstName').value=profile?.first_name||'';
+   $('editLastName').value=profile?.last_name||'';
+   $('editDisplayName').value=profile?.display_name||'';
+   $('editUsername').value=profile?.username||'';
+   $('editPhone').value=profile?.phone_e164||'';
+   show('profileEditor');msg('editProfileMsg','');
+ };
+ $('cancelEditProfile').onclick=()=>hide('profileEditor');
+ $('saveEditedProfile').onclick=async()=>{
+   const first=$('editFirstName').value.trim(),last=$('editLastName').value.trim();
+   const display=$('editDisplayName').value.trim();
+   const username=$('editUsername').value.trim().replace(/^@/,'').toLowerCase();
+   const phone=cleanPhone($('editPhone').value);
+   if(!first||!last||!display||!username){msg('editProfileMsg','نام، نام خانوادگی، نام نمایشی و نام کاربری الزامی است.');return;}
+   if(!/^[a-z0-9_.]{3,24}$/.test(username)){msg('editProfileMsg','نام کاربری باید ۳ تا ۲۴ حرف انگلیسی، عدد، نقطه یا زیرخط باشد.');return;}
+   msg('editProfileMsg','در حال ذخیره...');
+   const {error}=await db.from('profiles').update({first_name:first,last_name:last,display_name:display,username,phone_e164:phone||null}).eq('id',user.id);
+   if(error){msg('editProfileMsg',error.message);return;}
+   const {data,error:readError}=await db.from('profiles').select('id,first_name,last_name,display_name,username,avatar_url').eq('id',user.id).single();
+   if(readError){msg('editProfileMsg',readError.message);return;}
+   profile={...data,phone_e164:phone||null};
+   renderMyProfile();hide('profileEditor');msg('chatMsg','پروفایل با موفقیت به‌روزرسانی شد.');
+ };
  $('logout').onclick=async()=>{if(activeChannel)await db.removeChannel(activeChannel);await db.auth.signOut();location.reload();};
  $('tabChats').onclick=()=>{show('chatList');hide('findPanel');};
  $('tabFind').onclick=()=>{hide('chatList');show('findPanel');};
