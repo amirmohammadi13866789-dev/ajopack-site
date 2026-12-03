@@ -4,6 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f5f8fc">
 <title>اجوپک | پیام‌رسان</title>
+<meta name="ajopack-build" content="messenger-column-permissions-fix-2026-12-03">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--blue:#2878d0;--ink:#172235;--muted:#718096;--line:#e7edf5;--bg:#f4f7fb}
@@ -71,7 +72,18 @@ try{
  const email=$("email").value.trim(),password=$("password").value;
  if(mode==="signup"){
   const {data,error}=await db.auth.signUp({email,password});if(error)throw error;
-  if(data.user){const p={id:data.user.id,first_name:$("firstName").value.trim(),last_name:$("lastName").value.trim(),display_name:$("displayName").value.trim()||$("firstName").value.trim(),username:$("username").value.trim().toLowerCase()};const {error:pe}=await db.from("profiles").upsert(p);if(pe)throw pe;}
+  if(data.user){
+  const p={first_name:$("firstName").value.trim(),last_name:$("lastName").value.trim(),display_name:$("displayName").value.trim()||$("firstName").value.trim(),username:$("username").value.trim().toLowerCase()};
+  const {data:existing,error:lookupError}=await db.from("profiles").select("id").eq("id",data.user.id).maybeSingle();
+  if(lookupError)throw lookupError;
+  if(existing){
+   const {error:profileError}=await db.from("profiles").update(p).eq("id",data.user.id);
+   if(profileError)throw profileError;
+  }else{
+   const {error:profileError}=await db.from("profiles").insert({id:data.user.id,...p});
+   if(profileError)throw profileError;
+  }
+ }
   msg("authMsg","حساب ثبت شد. اگر تأیید ایمیل فعال باشد، ایمیل خود را تأیید کنید؛ سپس وارد شوید.");
  }else{const {error}=await db.auth.signInWithPassword({email,password});if(error)throw error;await boot();}
 }catch(err){msg("authMsg",err.message||"خطا در انجام عملیات");}finally{$("authSubmit").disabled=false;}
@@ -80,7 +92,12 @@ async function boot(){
  const {data:{user:u}}=await db.auth.getUser();if(!u)return;user=u;
  let {data:p,error}=await db.from("profiles").select("id,first_name,last_name,display_name,username,avatar_url").eq("id",u.id).maybeSingle();
  if(error)throw error;
- if(!p){const seed={id:u.id,display_name:u.email.split("@")[0],username:"user"+u.id.slice(0,8)};const r=await db.from("profiles").upsert(seed).select().single();if(r.error)throw r.error;p=r.data;}
+ if(!p){
+  const seed={id:u.id,display_name:u.email.split("@")[0],username:"user"+u.id.slice(0,8)};
+  const r=await db.from("profiles").insert(seed).select("id,display_name,username").single();
+  if(r.error)throw r.error;
+  p={...r.data,first_name:null,last_name:null,avatar_url:null};
+ }
  profile=p;$("auth").classList.add("hidden");$("messenger").classList.remove("hidden");
  msg("myDisplay",p.display_name||p.username||"حساب کاربری");msg("myUsername",p.username?"@"+p.username:u.email);
  await loadChats();
