@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f5f8fc">
 <title>اجوپک | پیام‌رسان</title>
-<meta name="ajopack-build" content="messenger-profile-editor-2026-12-03">
+<meta name="ajopack-build" content="messenger-inbox-dedup-redirect-fix-2026-12-04">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--blue:#2878d0;--ink:#172235;--muted:#718096;--line:#e7edf5;--bg:#f4f7fb}
@@ -111,7 +111,7 @@ $("authForm").onsubmit=async e=>{e.preventDefault();$("authSubmit").disabled=tru
 try{
  const email=$("email").value.trim(),password=$("password").value;
  if(mode==="signup"){
-  const {data,error}=await db.auth.signUp({email,password});if(error)throw error;
+  const {data,error}=await db.auth.signUp({email,password,options:{emailRedirectTo:"https://amirmohammadi13866789-dev.github.io/ajopack-site/"}});if(error)throw error;
   if(data.user){
   const p={first_name:$("firstName").value.trim(),last_name:$("lastName").value.trim(),display_name:$("displayName").value.trim()||$("firstName").value.trim(),username:$("username").value.trim().toLowerCase()};
   const {data:existing,error:lookupError}=await db.from("profiles").select("id").eq("id",data.user.id).maybeSingle();
