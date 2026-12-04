@@ -1,249 +1,241 @@
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f5f8fc">
 <title>اجوپک | پیام‌رسان</title>
+<meta name="ajopack-build" content="messenger-profile-editor-2026-12-03">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--bg:#f4f7fb;--panel:#fff;--ink:#172033;--muted:#718096;--blue:#2878e8;--line:#e7edf5;--soft:#eaf2ff}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif}
-button,input{font:inherit}button{border:0;border-radius:12px;padding:11px 15px;background:var(--blue);color:#fff;cursor:pointer}button.secondary{background:var(--soft);color:#185bb7}button.ghost{background:#f1f4f8;color:#334155}
-input{width:100%;border:1px solid var(--line);border-radius:11px;padding:12px;background:#fff;outline:none}input:focus{border-color:#80b2fa}
-.wrap{max-width:1050px;margin:auto;padding:18px}.brand{display:flex;align-items:center;gap:10px;font-weight:bold;font-size:22px}.logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(145deg,#fff,#dce8f8);display:grid;place-items:center;color:#1b64bf;font-size:26px;box-shadow:0 4px 14px #16345b20}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 8px 28px #24364b08}
-.auth{max-width:480px;margin:8vh auto}.muted{color:var(--muted);font-size:13px}.row{display:flex;gap:9px;align-items:center}.row>*{flex:1}.stack{display:grid;gap:10px}.hidden{display:none!important}
-.app{display:grid;grid-template-columns:330px 1fr;gap:14px;margin-top:18px;min-height:72vh}.side,.chat{min-height:72vh}.side-head{display:flex;justify-content:space-between;align-items:center}.tabs{display:flex;gap:8px;margin:14px 0}.tabs button{flex:1}.item{padding:12px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:10px}.item:hover{background:#f5f8fc}.item strong{display:block}.chat{display:flex;flex-direction:column}.chathead{padding-bottom:12px;border-bottom:1px solid var(--line)}.messages{flex:1;min-height:300px;max-height:55vh;overflow:auto;padding:14px 2px;display:flex;flex-direction:column;gap:9px}.bubble{max-width:78%;padding:10px 13px;border-radius:15px;background:#f0f3f8;align-self:flex-start;overflow-wrap:anywhere}.bubble.mine{background:#dcecff;align-self:flex-end}.send{display:flex;gap:8px}.send input{flex:1}.notice{padding:10px;border-radius:12px;background:#fff8df;color:#745b13;font-size:13px}.avatar{width:38px;height:38px;border-radius:50%;background:#e6effc;display:grid;place-items:center;color:#2466b6;flex:none}
-@media(max-width:720px){.wrap{padding:10px}.app{grid-template-columns:1fr}.side{min-height:auto}.chat{min-height:55vh}.messages{max-height:45vh}.auth{margin:4vh auto}}
-</style>
-</head>
-<body>
-<div class="wrap">
-  <header class="brand"><div class="logo">A</div><span>اجوپک</span><span class="muted">پیام‌رسان</span></header>
-  <section id="auth" class="panel auth stack">
-    <h2 id="authTitle">ورود به اجوپک</h2>
-    <p class="muted">با ایمیل و رمز عبور وارد شوید یا حساب جدید بسازید.</p>
-    <input id="email" type="email" placeholder="ایمیل">
-    <input id="password" type="password" placeholder="رمز عبور (حداقل ۶ کاراکتر)">
-    <button id="authBtn">ورود</button>
-    <button id="switchAuth" class="secondary">ساخت حساب جدید</button>
-    <div id="authMsg" class="muted"></div>
-  </section>
-  <section id="profileSetup" class="panel stack hidden" style="max-width:620px;margin:25px auto">
-    <h2>تکمیل نمایه</h2><p class="muted">برای استفاده از پیام‌رسان، اطلاعات نمایه‌ات را ثبت کن.</p>
-    <div class="row"><input id="firstName" placeholder="نام"><input id="lastName" placeholder="نام خانوادگی"></div>
-    <input id="displayName" placeholder="نام نمایشی">
-    <input id="username" placeholder="نام کاربری (بدون @)">
-    <input id="phone" placeholder="شماره موبایل، با کد کشور؛ نمونه: +98912...">
-    <button id="saveProfile">ذخیره و ورود به پیام‌رسان</button><div id="profileMsg" class="muted"></div>
-  </section>
-  <section id="messenger" class="hidden">
-    <div class="row" style="justify-content:space-between;margin:16px 2px"><div id="welcome" class="muted"></div><button id="logout" class="ghost">خروج</button></div>
-    <section class="panel stack" style="margin:12px 0">
-      <div class="row" style="align-items:center">
-        <div class="avatar" id="profileAvatar">A</div>
-        <div style="flex:1">
-          <strong id="myProfileName">پروفایل من</strong>
-          <div class="muted" id="myProfileUsername"></div>
-        </div>
-        <button id="editProfileBtn" class="secondary">ویرایش پروفایل</button>
-      </div>
-      <div id="profileDetails" class="row muted" style="flex-wrap:wrap">
-        <span id="profileFullName"></span><span id="profilePhone"></span>
-      </div>
-      <div id="profileEditor" class="stack hidden">
-        <div class="row"><input id="editFirstName" placeholder="نام"><input id="editLastName" placeholder="نام خانوادگی"></div>
-        <input id="editDisplayName" placeholder="نام نمایشی">
-        <input id="editUsername" placeholder="نام کاربری">
-        <input id="editPhone" placeholder="شماره موبایل">
-        <div class="row"><button id="saveEditedProfile">ذخیره تغییرات</button><button id="cancelEditProfile" class="ghost">انصراف</button></div>
-        <div id="editProfileMsg" class="muted"></div>
-      </div>
-    </section>
-    <div class="app">
-      <aside class="panel side">
-        <div class="side-head"><strong>گفت‌وگوها</strong><button id="refresh" class="ghost">بروزرسانی</button></div>
-        <div class="tabs"><button id="tabChats">گفت‌وگوها</button><button id="tabFind" class="secondary">یافتن افراد</button></div>
-        <div id="chatList"></div>
-        <div id="findPanel" class="hidden stack">
-          <input id="userQuery" placeholder="جست‌وجو با نام کاربری">
-          <button id="searchUsers">جست‌وجو</button>
-          <div id="searchResults"></div>
-          <hr style="border:0;border-top:1px solid var(--line);width:100%">
-          <strong>مخاطبین تلفن</strong>
-          <p class="muted">در مرورگرهای پشتیبانی‌شده می‌توانی مخاطبین را انتخاب کنی. شماره‌ها فقط برای تطبیق با اعضای اجوپک ارسال می‌شوند.</p>
-          <button id="pickContacts" class="secondary">انتخاب از مخاطبین</button>
-          <div id="contactResults" class="muted"></div>
-        </div>
-      </aside>
-      <main class="panel chat">
-        <div class="chathead"><strong id="chatTitle">یک گفت‌وگو انتخاب کن</strong><div id="chatSub" class="muted">پیام‌های خصوصی اجوپک</div></div>
-        <div id="messages" class="messages"><div class="muted" style="margin:auto">از فهرست گفت‌وگوها یا جست‌وجوی افراد شروع کن.</div></div>
-        <form id="sendForm" class="send"><input id="messageInput" placeholder="پیامت را بنویس..." autocomplete="off" disabled><button id="sendBtn" disabled>ارسال</button></form>
-        <div id="chatMsg" class="muted"></div>
-      </main>
+:root{--blue:#2878d0;--ink:#172235;--muted:#718096;--line:#e7edf5;--bg:#f4f7fb}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Tahoma,Arial,sans-serif;color:var(--ink)}
+button,input{font:inherit}button{cursor:pointer;border:0;border-radius:12px;padding:11px 15px;background:var(--blue);color:white}
+button.secondary{background:#edf3fa;color:#24415f}button.danger{background:#fff0f0;color:#a33}
+input{width:100%;padding:13px;border:1px solid var(--line);border-radius:12px;background:white;outline:none}
+input:focus{border-color:#80b5ee}.muted{color:var(--muted);font-size:13px}.hidden{display:none!important}
+.wrap{max-width:1050px;margin:24px auto;padding:0 14px}.brand{display:flex;align-items:center;gap:10px;font-weight:bold;font-size:22px}
+.logo{width:42px;height:42px;border-radius:15px;background:linear-gradient(135deg,#fff,#dce9f8);display:grid;place-items:center;color:#2878d0;font-size:26px;box-shadow:0 4px 15px #b7cbe455}
+.panel{background:white;border:1px solid var(--line);border-radius:20px;box-shadow:0 10px 35px #19395b0b}
+.auth{max-width:480px;margin:7vh auto;padding:25px}.auth h2{margin:20px 0 8px}.stack{display:grid;gap:12px}
+.tabs{display:flex;gap:8px;margin:18px 0}.tabs button{flex:1}
+.app{display:grid;grid-template-columns:340px 1fr;min-height:680px;overflow:hidden;margin-top:20px}
+.side{border-left:1px solid var(--line);padding:18px}.main{display:flex;flex-direction:column;min-height:680px}
+.top{padding:18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px}
+.search{margin:14px 0}.contact-actions{display:flex;gap:8px;flex-wrap:wrap}
+.chatlist{display:grid;gap:7px;margin-top:12px}.chatitem{padding:13px;border-radius:13px;cursor:pointer;border:1px solid transparent}.chatitem:hover,.chatitem.active{background:#f1f7ff;border-color:#dbeafe}
+.avatar{width:39px;height:39px;border-radius:50%;background:#e6f0fb;color:#2469ad;display:grid;place-items:center;font-weight:bold;flex:none}
+.person{display:flex;align-items:center;gap:10px}.person small{display:block;color:var(--muted);margin-top:4px}
+.messages{flex:1;padding:18px;overflow:auto;display:flex;flex-direction:column;gap:10px;background:#fbfcfe}
+.bubble{max-width:78%;padding:11px 14px;border-radius:16px;background:#edf2f8;align-self:flex-start;white-space:pre-wrap;overflow-wrap:anywhere}
+.bubble.mine{background:#dceeff;align-self:flex-end}.composer{padding:14px;border-top:1px solid var(--line);display:flex;gap:8px}.composer input{flex:1}
+.notice{padding:10px 12px;border-radius:12px;background:#fff8e7;color:#795b12;font-size:13px;margin-top:12px}
+.result{padding:11px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px}
+@media(max-width:760px){.app{grid-template-columns:1fr;min-height:calc(100vh - 110px)}.side{border-left:0;border-bottom:1px solid var(--line)}.main{min-height:480px}.wrap{margin:12px auto}.auth{margin:3vh auto}.messages{min-height:300px}}
+
+.profile-open{white-space:nowrap}
+.modal-backdrop{position:fixed;inset:0;background:#10243b88;display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.profile-modal{width:min(560px,100%);max-height:92vh;overflow:auto;background:#fff;border-radius:20px;padding:22px;box-shadow:0 24px 80px #10243b44}
+.profile-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.profile-photo{display:flex;align-items:center;gap:14px;margin:12px 0 18px}
+.profile-photo img{width:82px;height:82px;border-radius:50%;object-fit:cover;background:#e6f0fb;border:2px solid #e7edf5}
+.profile-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.profile-grid .full{grid-column:1/-1}
+.profile-field label{display:block;font-size:13px;color:var(--muted);margin:0 0 6px}
+.profile-actions{display:flex;gap:8px;justify-content:flex-start;margin-top:18px;flex-wrap:wrap}
+@media(max-width:520px){.profile-grid{grid-template-columns:1fr}.profile-grid .full{grid-column:auto}.profile-modal{padding:16px}}
+
+</style></head>
+<body><div class="wrap">
+<header class="brand"><div class="logo">A</div><div>اجوپک <span class="muted">| پیام‌رسان</span></div></header>
+<section id="auth" class="panel auth">
+<h2 id="authTitle">ورود به اجوپک</h2><p class="muted">برای ورود یا ساخت حساب، ایمیل و رمز عبور خود را وارد کنید.</p>
+<div class="tabs"><button id="loginTab">ورود</button><button class="secondary" id="signupTab">ثبت‌نام</button></div>
+<form id="authForm" class="stack">
+<div id="nameFields" class="stack hidden"><input id="firstName" placeholder="نام"><input id="lastName" placeholder="نام خانوادگی"><input id="displayName" placeholder="نام نمایشی"><input id="username" placeholder="نام کاربری (انگلیسی)"></div>
+<input id="email" type="email" placeholder="ایمیل" required><input id="password" type="password" placeholder="رمز عبور" minlength="6" required>
+<button id="authSubmit">ورود</button><div id="authMsg" class="muted" role="status"></div>
+</form></section>
+<section id="messenger" class="panel app hidden">
+<aside class="side">
+<div class="top" style="padding:0 0 14px;flex-wrap:wrap"><div><b id="myDisplay">حساب کاربری</b><div class="muted" id="myUsername"></div></div><div class="contact-actions"><button class="secondary profile-open" id="openProfile">پروفایل من</button><button class="secondary" id="logout">خروج</button></div></div>
+<h3>گفت‌وگوها</h3><input class="search" id="userSearch" placeholder="جست‌وجوی نام کاربری یا نام">
+<div class="contact-actions"><button id="searchBtn">جست‌وجو</button><button class="secondary" id="pickContacts">انتخاب مخاطبین</button></div>
+<div id="searchResults"></div>
+<div class="notice">برای پیدا کردن اعضا می‌توانید نام کاربری را جست‌وجو کنید. دسترسی به مخاطبین فقط با اجازه شما و در مرورگرهای پشتیبانی‌شده فعال است.</div>
+<div class="chatlist" id="chatList"></div>
+</aside>
+<main class="main">
+<div class="top"><div class="person"><div class="avatar" id="chatAvatar">A</div><div><b id="chatTitle">یک گفت‌وگو انتخاب کنید</b><small id="chatSubtitle" class="muted">پیام‌های خصوصی شما اینجا نمایش داده می‌شود</small></div></div></div>
+<div id="messages" class="messages"><div class="muted" style="margin:auto">برای شروع، یک عضو را جست‌وجو کنید یا گفت‌وگویی را انتخاب کنید.</div></div>
+<form id="sendForm" class="composer"><input id="messageInput" placeholder="پیام بنویسید..." autocomplete="off" disabled><button id="sendBtn" disabled>ارسال</button></form>
+</main></section>
+
+<div id="profileModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="profileTitle">
+ <section class="profile-modal">
+  <div class="profile-head"><h2 id="profileTitle" style="margin:0">پروفایل من</h2><button type="button" class="secondary" id="closeProfile">بستن</button></div>
+  <form id="profileForm">
+   <div class="profile-photo">
+    <img id="avatarPreview" alt="تصویر پروفایل" src="">
+    <div class="stack" style="flex:1">
+     <label for="avatarFile">تصویر پروفایل</label>
+     <input id="avatarFile" type="file" accept="image/png,image/jpeg,image/webp">
+     <small class="muted">فرمت‌های PNG، JPG و WebP؛ حداکثر ۵ مگابایت</small>
     </div>
-  </section>
+   </div>
+   <div class="profile-grid">
+    <div class="profile-field"><label for="profileFirst">نام</label><input id="profileFirst" maxlength="60" placeholder="نام"></div>
+    <div class="profile-field"><label for="profileLast">نام خانوادگی</label><input id="profileLast" maxlength="60" placeholder="نام خانوادگی"></div>
+    <div class="profile-field full"><label for="profileDisplay">نام نمایشی</label><input id="profileDisplay" maxlength="80" placeholder="نامی که دیگران می‌بینند"></div>
+    <div class="profile-field full"><label for="profileUsername">نام کاربری</label><input id="profileUsername" maxlength="24" placeholder="مثلاً ali_2026" dir="ltr"></div>
+    <div class="profile-field full"><label for="profileBio">درباره من</label><input id="profileBio" maxlength="160" placeholder="یک معرفی کوتاه از خودتان"></div>
+    <div class="profile-field full"><label for="profileEmail">ایمیل حساب</label><input id="profileEmail" type="email" readonly disabled></div>
+   </div>
+   <div id="profileMsg" class="muted" role="status" style="margin-top:12px"></div>
+   <div class="profile-actions"><button id="saveProfile" type="submit">ذخیره تغییرات</button><button id="cancelProfile" type="button" class="secondary">انصراف</button></div>
+  </form>
+ </section>
+</div>
+
 </div>
 <script>
 (() => {
- const SUPABASE_URL='https://rbgfherwrbbsdramirpn.supabase.co';
- const SUPABASE_KEY='sb_publishable_cmgCshvHYK6LdJz49xL3og_-zTDt9pA';
- const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
- const $=id=>document.getElementById(id);
- let user=null, profile=null, activeConversation=null, activeChannel=null, signup=false;
- const show=(id)=>$(id).classList.remove('hidden'), hide=(id)=>$(id).classList.add('hidden');
- const msg=(id,s)=>$(id).textContent=s||'';
- const cleanPhone=p=>{let n=(p||'').replace(/[^\d+]/g,'');if(n.startsWith('00'))n='+'+n.slice(2);if(n.startsWith('0'))n='+98'+n.slice(1);if(/^\d{10,}$/.test(n)&&!n.startsWith('+'))n='+'+n;return n;};
- async function init(){
-   const {data:{session}}=await db.auth.getSession();
-   if(session){user=session.user;await afterLogin();}
+const SUPABASE_URL = "https://rbgfherwrbbsdramirpn.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_cmgCshvHYK6LdJz49xL3og_-zTDt9pA";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const $ = id => document.getElementById(id);
+let mode="login", user=null, profile=null, activeConversation=null, activeOther=null, channel=null;
+const msg = (id,text)=>$(id).textContent=text;
+function authMode(next){mode=next;$("nameFields").classList.toggle("hidden",next!=="signup");msg("authTitle",next==="login"?"ورود به اجوپک":"ساخت حساب اجوپک");msg("authSubmit",next==="login"?"ورود":"ثبت‌نام");$("loginTab").className=next==="login"?"":"secondary";$("signupTab").className=next==="signup"?"":"secondary";msg("authMsg","");}
+$("loginTab").onclick=()=>authMode("login");$("signupTab").onclick=()=>authMode("signup");
+$("authForm").onsubmit=async e=>{e.preventDefault();$("authSubmit").disabled=true;msg("authMsg","در حال انجام...");
+try{
+ const email=$("email").value.trim(),password=$("password").value;
+ if(mode==="signup"){
+  const {data,error}=await db.auth.signUp({email,password});if(error)throw error;
+  if(data.user){
+  const p={first_name:$("firstName").value.trim(),last_name:$("lastName").value.trim(),display_name:$("displayName").value.trim()||$("firstName").value.trim(),username:$("username").value.trim().toLowerCase()};
+  const {data:existing,error:lookupError}=await db.from("profiles").select("id").eq("id",data.user.id).maybeSingle();
+  if(lookupError)throw lookupError;
+  if(existing){
+   const {error:profileError}=await db.from("profiles").update(p).eq("id",data.user.id);
+   if(profileError)throw profileError;
+  }else{
+   const {error:profileError}=await db.from("profiles").insert({id:data.user.id,...p});
+   if(profileError)throw profileError;
+  }
  }
- $('switchAuth').onclick=()=>{signup=!signup;$('authTitle').textContent=signup?'ساخت حساب اجوپک':'ورود به اجوپک';$('authBtn').textContent=signup?'ثبت‌نام':'ورود';$('switchAuth').textContent=signup?'بازگشت به ورود':'ساخت حساب جدید';msg('authMsg','');};
- $('authBtn').onclick=async()=>{
-   msg('authMsg','در حال انجام...');
-   const email=$('email').value.trim(),password=$('password').value;
-   if(!email||password.length<6){msg('authMsg','ایمیل و رمز عبور معتبر وارد کن.');return;}
-   let result=signup?await db.auth.signUp({email,password,options:{emailRedirectTo:'https://amirmohammadi13866789-dev.github.io/ajopack-site/'}}):await db.auth.signInWithPassword({email,password});
-   if(result.error){msg('authMsg',result.error.message);return;}
-   if(signup&&!result.data.session){msg('authMsg','حساب ساخته شد. ایمیلت را تأیید کن، سپس وارد شو.');return;}
-   user=result.data.user;await afterLogin();
- };
- async function afterLogin(){
-   hide('auth');hide('messenger');show('profileSetup');
-   const {data,error}=await db.from('profiles').select('id,first_name,last_name,display_name,username,avatar_url,phone_e164').eq('id',user.id).maybeSingle();
-   if(error){msg('profileMsg',error.message);return;}
-   profile=data;
-   if(data){$('firstName').value=data.first_name||'';$('lastName').value=data.last_name||'';$('displayName').value=data.display_name||'';$('username').value=data.username||'';$('phone').value=data.phone_e164||'';}
-   if(data&&data.username&&data.display_name){await enterApp();}
+  msg("authMsg","حساب ثبت شد. اگر تأیید ایمیل فعال باشد، ایمیل خود را تأیید کنید؛ سپس وارد شوید.");
+ }else{const {error}=await db.auth.signInWithPassword({email,password});if(error)throw error;await boot();}
+}catch(err){msg("authMsg",err.message||"خطا در انجام عملیات");}finally{$("authSubmit").disabled=false;}
+};
+async function boot(){
+ const {data:{user:u}}=await db.auth.getUser();if(!u)return;user=u;
+ let {data:p,error}=await db.from("profiles").select("id,first_name,last_name,display_name,username,avatar_url,bio").eq("id",u.id).maybeSingle();
+ if(error)throw error;
+ if(!p){
+  const seed={id:u.id,display_name:u.email.split("@")[0],username:"user"+u.id.slice(0,8)};
+  const r=await db.from("profiles").insert(seed).select("id,display_name,username").single();
+  if(r.error)throw r.error;
+  p={...r.data,first_name:null,last_name:null,avatar_url:null,bio:null};
  }
- $('saveProfile').onclick=async()=>{
-   const first=$('firstName').value.trim(),last=$('lastName').value.trim(),display=$('displayName').value.trim(),username=$('username').value.trim().replace(/^@/,'').toLowerCase(),phone=cleanPhone($('phone').value);
-   if(!first||!last||!display||!username){msg('profileMsg','نام، نام خانوادگی، نام نمایشی و نام کاربری الزامی است.');return;}
-   if(!/^[a-z0-9_.]{3,24}$/.test(username)){msg('profileMsg','نام کاربری باید ۳ تا ۲۴ حرف انگلیسی، عدد، نقطه یا زیرخط باشد.');return;}
-   msg('profileMsg','در حال ذخیره...');
-   const payload={id:user.id,first_name:first,last_name:last,display_name:display,username,phone_e164:phone||null};
-   const {error}=await db.from('profiles').upsert(payload,{onConflict:'id'});
-   if(error){msg('profileMsg',error.message);return;}
-   await enterApp();
- };
- async function enterApp(){
-   const {data,error}=await db.from('profiles').select('id,first_name,last_name,display_name,username,avatar_url,phone_e164').eq('id',user.id).single();
-   if(error){msg('profileMsg',error.message);return;}
-   profile=data;hide('auth');hide('profileSetup');show('messenger');$('welcome').textContent='سلام '+(profile.display_name||profile.first_name||'');renderMyProfile();await loadChats();
- }
- function renderMyProfile(){
-   if(!profile)return;
-   $('myProfileName').textContent=profile.display_name||'پروفایل من';
-   $('myProfileUsername').textContent=profile.username?'@'+profile.username:'';
-   $('profileFullName').textContent=[profile.first_name,profile.last_name].filter(Boolean).join(' ');
-   $('profilePhone').textContent=profile.phone_e164||'شماره‌ای ثبت نشده';
-   $('profileAvatar').textContent=(profile.display_name||profile.first_name||'A').trim().slice(0,1).toUpperCase();
- }
- $('editProfileBtn').onclick=()=>{
-   $('editFirstName').value=profile?.first_name||'';
-   $('editLastName').value=profile?.last_name||'';
-   $('editDisplayName').value=profile?.display_name||'';
-   $('editUsername').value=profile?.username||'';
-   $('editPhone').value=profile?.phone_e164||'';
-   show('profileEditor');msg('editProfileMsg','');
- };
- $('cancelEditProfile').onclick=()=>hide('profileEditor');
- $('saveEditedProfile').onclick=async()=>{
-   const first=$('editFirstName').value.trim(),last=$('editLastName').value.trim();
-   const display=$('editDisplayName').value.trim();
-   const username=$('editUsername').value.trim().replace(/^@/,'').toLowerCase();
-   const phone=cleanPhone($('editPhone').value);
-   if(!first||!last||!display||!username){msg('editProfileMsg','نام، نام خانوادگی، نام نمایشی و نام کاربری الزامی است.');return;}
-   if(!/^[a-z0-9_.]{3,24}$/.test(username)){msg('editProfileMsg','نام کاربری باید ۳ تا ۲۴ حرف انگلیسی، عدد، نقطه یا زیرخط باشد.');return;}
-   msg('editProfileMsg','در حال ذخیره...');
-   const {error}=await db.from('profiles').update({first_name:first,last_name:last,display_name:display,username,phone_e164:phone||null}).eq('id',user.id);
-   if(error){msg('editProfileMsg',error.message);return;}
-   const {data,error:readError}=await db.from('profiles').select('id,first_name,last_name,display_name,username,avatar_url,phone_e164').eq('id',user.id).single();
-   if(readError){msg('editProfileMsg',readError.message);return;}
-   profile=data;renderMyProfile();hide('profileEditor');msg('chatMsg','پروفایل با موفقیت به‌روزرسانی شد.');
- };
- $('logout').onclick=async()=>{if(activeChannel)await db.removeChannel(activeChannel);await db.auth.signOut();location.reload();};
- $('tabChats').onclick=()=>{show('chatList');hide('findPanel');};
- $('tabFind').onclick=()=>{hide('chatList');show('findPanel');};
- $('refresh').onclick=loadChats;
- async function loadChats(){
-   const {data:members,error}=await db.from('conversation_members').select('conversation_id').eq('user_id',user.id);
-   if(error){$('chatList').textContent=error.message;return;}
-   $('chatList').innerHTML='';
-   for(const m of (members||[])){
-     const {data:conv}=await db.from('conversations').select('id').eq('id',m.conversation_id).maybeSingle();
-     if(!conv)continue;
-     const {data:others}=await db.from('conversation_members').select('user_id').eq('conversation_id',m.conversation_id).neq('user_id',user.id);
-     const otherId=others?.[0]?.user_id;if(!otherId)continue;
-     const {data:p}=await db.from('public_profiles').select('id,display_name,username').eq('id',otherId).maybeSingle();
-     const el=document.createElement('div');el.className='item';el.innerHTML='<strong></strong><span class="muted"></span>';el.querySelector('strong').textContent=p?.display_name||'کاربر اجوپک';el.querySelector('span').textContent='@'+(p?.username||'');el.onclick=()=>openChat(m.conversation_id,p?.display_name||p?.username||'گفت‌وگو');$('chatList').appendChild(el);
-   }
-   if(!members?.length)$('chatList').innerHTML='<p class="muted">هنوز گفت‌وگویی نداری. از «یافتن افراد» شروع کن.</p>';
- }
- $('searchUsers').onclick=async()=>{
-   const q=$('userQuery').value.trim().replace(/^@/,'').toLowerCase();if(q.length<2){msg('searchResults','حداقل دو حرف وارد کن.');return;}
-   msg('searchResults','در حال جست‌وجو...');
-   const {data,error}=await db.from('public_profiles').select('id,display_name,username').ilike('username','%'+q+'%').neq('id',user.id).limit(20);
-   if(error){msg('searchResults',error.message);return;}
-   renderPeople(data||[],$('searchResults'));
- };
- function renderPeople(people,container){
-   container.innerHTML='';
-   if(!people.length){container.textContent='کاربری پیدا نشد.';return;}
-   people.forEach(p=>{const el=document.createElement('div');el.className='item';const b=document.createElement('button');b.className='secondary';b.textContent='پیام';const strong=document.createElement('strong');strong.textContent=p.display_name||'کاربر اجوپک';const small=document.createElement('span');small.className='muted';small.textContent='@'+p.username;el.append(strong,small,b);b.onclick=()=>startChat(p.id,p.display_name||p.username);container.appendChild(el);});
- }
- $('pickContacts').onclick=async()=>{
-   const api=navigator.contacts;
-   if(!api||!api.select){msg('contactResults','این مرورگر انتخاب مخاطبین را پشتیبانی نمی‌کند. از جست‌وجوی نام کاربری استفاده کن یا با مرورگر پشتیبانی‌شده و اتصال امن امتحان کن.');return;}
-   try{
-     const contacts=await api.select(['name','tel'],{multiple:true});
-     const numbers=[...new Set(contacts.flatMap(c=>c.tel||[]).map(cleanPhone).filter(Boolean))];
-     if(!numbers.length){msg('contactResults','شماره‌ای انتخاب نشد.');return;}
-     msg('contactResults','در حال بررسی عضویت مخاطبین...');
-     const {data,error}=await db.rpc('find_ajopack_contacts',{phone_list:numbers});
-     if(error){msg('contactResults',error.message);return;}
-     const found=data||[];
-     $('contactResults').innerHTML='';
-     if(!found.length){$('contactResults').textContent='هیچ‌کدام از شماره‌های انتخاب‌شده عضو اجوپک نبودند.';return;}
-     renderPeople(found,$('contactResults'));
-   }catch(e){msg('contactResults',e.name==='AbortError'?'انتخاب مخاطبین لغو شد.':e.message);}
- };
- async function startChat(otherId,name){
-   msg('chatMsg','در حال ایجاد گفت‌وگو...');
-   const {data,error}=await db.rpc('create_direct_conversation',{other_user:otherId});
-   if(error){msg('chatMsg',error.message);return;}
-   const id=typeof data==='string'?data:(data?.conversation_id||data?.id||data?.[0]?.conversation_id);
-   if(!id){msg('chatMsg','گفت‌وگو ساخته شد اما شناسه آن دریافت نشد؛ صفحه را بروزرسانی کن.');return;}
-   await loadChats();await openChat(id,name);
- }
- async function openChat(id,name){
-   activeConversation=id;$('chatTitle').textContent=name;$('chatSub').textContent='گفت‌وگوی خصوصی';$('messageInput').disabled=false;$('sendBtn').disabled=false;
-   if(activeChannel)await db.removeChannel(activeChannel);
-   await loadMessages();
-   activeChannel=db.channel('messages-'+id).on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'conversation_id=eq.'+id},payload=>{appendMessage(payload.new);}).subscribe();
- }
- async function loadMessages(){
-   $('messages').innerHTML='';
-   const {data,error}=await db.from('messages').select('id,sender_id,content,created_at').eq('conversation_id',activeConversation).order('created_at',{ascending:true}).limit(200);
-   if(error){msg('chatMsg',error.message);return;}
-   (data||[]).forEach(appendMessage);
-   $('messages').scrollTop=$('messages').scrollHeight;
- }
- function appendMessage(m){
-   if(document.querySelector('[data-mid="'+m.id+'"]'))return;
-   const el=document.createElement('div');el.className='bubble'+(m.sender_id===user.id?' mine':'');el.dataset.mid=m.id;el.textContent=m.content||'';$('messages').appendChild(el);$('messages').scrollTop=$('messages').scrollHeight;
- }
- $('sendForm').onsubmit=async e=>{
-   e.preventDefault();const content=$('messageInput').value.trim();if(!content||!activeConversation)return;
-   $('sendBtn').disabled=true;
-   const {data,error}=await db.from('messages').insert({conversation_id:activeConversation,sender_id:user.id,content}).select('id,sender_id,content,created_at').single();
-   $('sendBtn').disabled=false;
-   if(error){msg('chatMsg',error.message);return;}
-   $('messageInput').value='';appendMessage(data);msg('chatMsg','');
- };
- db.auth.onAuthStateChange((_event,session)=>{if(!session){user=null;}});
- init();
+ profile=p;$("auth").classList.add("hidden");$("messenger").classList.remove("hidden");
+ msg("myDisplay",p.display_name||p.username||"حساب کاربری");msg("myUsername",p.username?"@"+p.username:u.email);
+ await loadChats();
+}
+$("logout").onclick=async()=>{await db.auth.signOut();location.reload();};
+
+$("openProfile").onclick=()=>showProfile();
+$("closeProfile").onclick=$("cancelProfile").onclick=()=>{$("profileModal").classList.add("hidden");};
+$("profileModal").addEventListener("click",e=>{if(e.target===$("profileModal"))$("profileModal").classList.add("hidden");});
+function avatarFallback(){return "data:image/svg+xml;charset=UTF-8,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><rect width="100%" height="100%" rx="60" fill="#e6f0fb"/><text x="50%" y="56%" text-anchor="middle" font-size="52" font-family="Arial" fill="#2878d0">A</text></svg>');}
+function showProfile(){
+ $("profileFirst").value=profile?.first_name||"";
+ $("profileLast").value=profile?.last_name||"";
+ $("profileDisplay").value=profile?.display_name||"";
+ $("profileUsername").value=profile?.username||"";
+ $("profileBio").value=profile?.bio||"";
+ $("profileEmail").value=user?.email||"";
+ $("avatarPreview").src=profile?.avatar_url||avatarFallback();
+ $("avatarFile").value="";
+ msg("profileMsg","");
+ $("profileModal").classList.remove("hidden");
+}
+$("avatarFile").onchange=()=>{
+ const f=$("avatarFile").files?.[0];if(!f)return;
+ if(f.size>5*1024*1024){msg("profileMsg","حجم تصویر نباید بیشتر از ۵ مگابایت باشد.");$("avatarFile").value="";return;}
+ if(!["image/jpeg","image/png","image/webp"].includes(f.type)){msg("profileMsg","فقط تصویر JPG، PNG یا WebP انتخاب کنید.");$("avatarFile").value="";return;}
+ $("avatarPreview").src=URL.createObjectURL(f);
+};
+$("profileForm").onsubmit=async e=>{
+ e.preventDefault();$("saveProfile").disabled=true;msg("profileMsg","در حال ذخیره تغییرات...");
+ try{
+  const first=$("profileFirst").value.trim(),last=$("profileLast").value.trim();
+  const display=$("profileDisplay").value.trim()||[first,last].filter(Boolean).join(" ")||profile?.username||"کاربر اجوپک";
+  const username=$("profileUsername").value.trim().toLowerCase();
+  const bio=$("profileBio").value.trim();
+  if(!/^[a-z0-9_]{3,24}$/.test(username))throw new Error("نام کاربری باید ۳ تا ۲۴ نویسه و فقط شامل حروف انگلیسی، عدد و زیرخط باشد.");
+  const {data:duplicate,error:dupErr}=await db.from("profiles").select("id").eq("username",username).neq("id",user.id).maybeSingle();
+  if(dupErr)throw dupErr;
+  if(duplicate)throw new Error("این نام کاربری قبلاً انتخاب شده است.");
+  let avatar_url=profile?.avatar_url||null;
+  const file=$("avatarFile").files?.[0];
+  if(file){
+   const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
+   const path=user.id+"/"+Date.now()+"."+ext;
+   const {error:upErr}=await db.storage.from("avatars").upload(path,file,{upsert:true,contentType:file.type});
+   if(upErr)throw upErr;
+   const {data:publicData}=db.storage.from("avatars").getPublicUrl(path);
+   avatar_url=publicData.publicUrl;
+  }
+  const payload={first_name:first,last_name:last,display_name:display,username,avatar_url,bio};
+  const {error:saveErr}=await db.from("profiles").update(payload).eq("id",user.id);
+  if(saveErr)throw saveErr;
+  profile={...profile,...payload};
+  msg("myDisplay",profile.display_name||profile.username||"حساب کاربری");
+  msg("myUsername",profile.username?"@"+profile.username:user.email);
+  msg("profileMsg","تغییرات پروفایل با موفقیت ذخیره شد.");
+  setTimeout(()=>$("profileModal").classList.add("hidden"),800);
+ }catch(err){msg("profileMsg",err.message||"ذخیره پروفایل انجام نشد.");}
+ finally{$("saveProfile").disabled=false;}
+};
+
+async function searchUsers(){
+ const q=$("userSearch").value.trim();if(q.length<2){msg("searchResults","حداقل دو نویسه وارد کنید.");return;}
+ const {data,error}=await db.from("profiles").select("id,first_name,last_name,display_name,username").neq("id",user.id).or(`username.ilike.%${q}%,display_name.ilike.%${q}%,first_name.ilike.%${q}%`).limit(15);
+ if(error){msg("searchResults",error.message);return;}
+ $("searchResults").innerHTML="";
+ (data||[]).forEach(p=>{const d=document.createElement("div");d.className="result";const left=document.createElement("div");left.innerHTML=`<b></b><div class="muted"></div>`;left.querySelector("b").textContent=p.display_name||[p.first_name,p.last_name].filter(Boolean).join(" ")||p.username;left.querySelector(".muted").textContent=p.username?"@"+p.username:"عضو اجوپک";const b=document.createElement("button");b.textContent="پیام";b.onclick=()=>startChat(p.id);d.append(left,b);$("searchResults").append(d);});
+ if(!data?.length)msg("searchResults","عضوی با این مشخصات پیدا نشد.");
+}
+$("searchBtn").onclick=searchUsers;$("userSearch").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();searchUsers();}};
+$("pickContacts").onclick=async()=>{
+ if(!("contacts" in navigator)||!("select" in navigator.contacts)){alert("این مرورگر از انتخاب مخاطبین پشتیبانی نمی‌کند. از جست‌وجوی نام کاربری استفاده کنید.");return;}
+ try{const contacts=await navigator.contacts.select(["name","tel"],{multiple:true});const nums=[...new Set(contacts.flatMap(c=>c.tel||[]).map(normalizePhone).filter(Boolean))];if(!nums.length){alert("شماره‌ای انتخاب نشد.");return;}
+ const {data,error}=await db.rpc("find_ajopack_contacts",{phone_list:nums});if(error)throw error;
+ $("searchResults").innerHTML="";(data||[]).forEach(p=>{const d=document.createElement("div");d.className="result";const s=document.createElement("span");s.textContent=(p.display_name||p.username)+" — عضو اجوپک";const b=document.createElement("button");b.textContent="پیام";b.onclick=()=>startChat(p.user_id||p.id);d.append(s,b);$("searchResults").append(d);});if(!data?.length)msg("searchResults","از مخاطبین انتخاب‌شده، عضوی پیدا نشد.");}catch(e){alert(e.message||"دسترسی به مخاطبین انجام نشد.");}
+};
+function normalizePhone(s){let n=String(s).replace(/[^\d+]/g,"");if(n.startsWith("0098"))n="+98"+n.slice(4);else if(n.startsWith("0"))n="+98"+n.slice(1);return n.startsWith("+")?n:"";}
+async function startChat(otherId){
+ const {data,error}=await db.rpc("create_direct_conversation",{other_user:otherId});if(error){alert(error.message);return;}
+ activeConversation=data;await loadChats();await openChat(data,otherId);
+}
+async function loadChats(){
+ const {data:members,error}=await db.from("conversation_members").select("conversation_id").eq("user_id",user.id);if(error){msg("chatList",error.message);return;}
+ const ids=(members||[]).map(x=>x.conversation_id);$("chatList").innerHTML="";if(!ids.length){$("chatList").innerHTML='<div class="muted">هنوز گفت‌وگویی ندارید.</div>';return;}
+ const {data:rows,error:e}=await db.from("conversation_members").select("conversation_id,user_id,profiles(id,display_name,username,first_name,last_name)").in("conversation_id",ids).neq("user_id",user.id);if(e){msg("chatList",e.message);return;}
+ const seen=new Set();(rows||[]).forEach(r=>{if(seen.has(r.conversation_id))return;seen.add(r.conversation_id);const p=r.profiles;if(!p)return;const el=document.createElement("div");el.className="chatitem";const name=p.display_name||[p.first_name,p.last_name].filter(Boolean).join(" ")||p.username||"عضو";el.innerHTML='<div class="person"><div class="avatar">A</div><div><b></b><small></small></div></div>';el.querySelector("b").textContent=name;el.querySelector("small").textContent=p.username?"@"+p.username:"";el.onclick=()=>openChat(r.conversation_id,p.id,p);$("chatList").append(el);});
+}
+async function openChat(conversationId,otherId,prefill){
+ activeConversation=conversationId;activeOther=otherId;
+ if(!prefill){const {data}=await db.from("profiles").select("id,display_name,username,first_name,last_name").eq("id",otherId).maybeSingle();prefill=data;}
+ const name=prefill?.display_name||[prefill?.first_name,prefill?.last_name].filter(Boolean).join(" ")||prefill?.username||"گفت‌وگو";
+ msg("chatTitle",name);msg("chatSubtitle",prefill?.username?"@"+prefill.username:"گفت‌وگوی خصوصی");$("messageInput").disabled=false;$("sendBtn").disabled=false;
+ await loadMessages();if(channel)await db.removeChannel(channel);
+ channel=db.channel("chat-"+conversationId).on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:"conversation_id=eq."+conversationId},payload=>{appendMessage(payload.new);}).subscribe();
+}
+function appendMessage(m){const box=$("messages");if(box.querySelector(".muted"))box.innerHTML="";const el=document.createElement("div");el.className="bubble"+(m.sender_id===user.id?" mine":"");el.textContent=m.body;box.append(el);box.scrollTop=box.scrollHeight;}
+async function loadMessages(){const {data,error}=await db.from("messages").select("id,sender_id,body,created_at").eq("conversation_id",activeConversation).order("created_at",{ascending:true}).limit(300);if(error){msg("messages",error.message);return;}$("messages").innerHTML="";if(!data?.length){$("messages").innerHTML='<div class="muted" style="margin:auto">هنوز پیامی ارسال نشده است.</div>';return;}data.forEach(appendMessage);}
+$("sendForm").onsubmit=async e=>{e.preventDefault();const body=$("messageInput").value.trim();if(!body||!activeConversation)return;$("sendBtn").disabled=true;const {data,error}=await db.from("messages").insert({conversation_id:activeConversation,sender_id:user.id,body}).select().single();$("sendBtn").disabled=false;if(error){alert(error.message);return;}$("messageInput").value="";appendMessage(data);};
+db.auth.getSession().then(async({data})=>{if(data.session){try{await boot();}catch(e){alert(e.message||"خطا در بارگذاری حساب");}}});
 })();
-</script>
-</body></html>
+</script></body></html>
