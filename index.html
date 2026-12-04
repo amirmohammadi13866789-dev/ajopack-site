@@ -106,7 +106,7 @@ input{width:100%;border:1px solid var(--line);border-radius:11px;padding:12px;ba
    msg('authMsg','در حال انجام...');
    const email=$('email').value.trim(),password=$('password').value;
    if(!email||password.length<6){msg('authMsg','ایمیل و رمز عبور معتبر وارد کن.');return;}
-   let result=signup?await db.auth.signUp({email,password}):await db.auth.signInWithPassword({email,password});
+   let result=signup?await db.auth.signUp({email,password,options:{emailRedirectTo:'https://amirmohammadi13866789-dev.github.io/ajopack-site/'}}):await db.auth.signInWithPassword({email,password});
    if(result.error){msg('authMsg',result.error.message);return;}
    if(signup&&!result.data.session){msg('authMsg','حساب ساخته شد. ایمیلت را تأیید کن، سپس وارد شو.');return;}
    user=result.data.user;await afterLogin();
