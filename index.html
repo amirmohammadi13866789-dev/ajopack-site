@@ -29,7 +29,6 @@ input{width:100%;border:1px solid var(--line);border-radius:11px;padding:12px;ba
     <button id="switchAuth" class="secondary">ساخت حساب جدید</button>
     <div id="authMsg" class="muted"></div>
   </section>
-
   <section id="profileSetup" class="panel stack hidden" style="max-width:620px;margin:25px auto">
     <h2>تکمیل نمایه</h2><p class="muted">برای استفاده از پیام‌رسان، اطلاعات نمایه‌ات را ثبت کن.</p>
     <div class="row"><input id="firstName" placeholder="نام"><input id="lastName" placeholder="نام خانوادگی"></div>
@@ -38,7 +37,6 @@ input{width:100%;border:1px solid var(--line);border-radius:11px;padding:12px;ba
     <input id="phone" placeholder="شماره موبایل، با کد کشور؛ نمونه: +98912...">
     <button id="saveProfile">ذخیره و ورود به پیام‌رسان</button><div id="profileMsg" class="muted"></div>
   </section>
-
   <section id="messenger" class="hidden">
     <div class="row" style="justify-content:space-between;margin:16px 2px"><div id="welcome" class="muted"></div><button id="logout" class="ghost">خروج</button></div>
     <section class="panel stack" style="margin:12px 0">
@@ -113,7 +111,8 @@ input{width:100%;border:1px solid var(--line);border-radius:11px;padding:12px;ba
  };
  async function afterLogin(){
    hide('auth');hide('messenger');show('profileSetup');
-   const {data}=await db.from('profiles').select('id,first_name,last_name,display_name,username,avatar_url').eq('id',user.id).maybeSingle();
+   const {data,error}=await db.from('profiles').select('id,first_name,last_name,display_name,username,avatar_url,phone_e164').eq('id',user.id).maybeSingle();
+   if(error){msg('profileMsg',error.message);return;}
    profile=data;
    if(data){$('firstName').value=data.first_name||'';$('lastName').value=data.last_name||'';$('displayName').value=data.display_name||'';$('username').value=data.username||'';$('phone').value=data.phone_e164||'';}
    if(data&&data.username&&data.display_name){await enterApp();}
@@ -128,7 +127,11 @@ input{width:100%;border:1px solid var(--line);border-radius:11px;padding:12px;ba
    if(error){msg('profileMsg',error.message);return;}
    await enterApp();
  };
- async function enterApp(){const {data}=await db.from('profiles').select('id,first_name,last_name,display_name,username,avatar_url').eq('id',user.id).single();profile=data;hide('auth');hide('profileSetup');show('messenger');$('welcome').textContent='سلام '+(profile.display_name||profile.first_name||'');renderMyProfile();await loadChats();}
+ async function enterApp(){
+   const {data,error}=await db.from('profiles').select('id,first_name,last_name,display_name,username,avatar_url,phone_e164').eq('id',user.id).single();
+   if(error){msg('profileMsg',error.message);return;}
+   profile=data;hide('auth');hide('profileSetup');show('messenger');$('welcome').textContent='سلام '+(profile.display_name||profile.first_name||'');renderMyProfile();await loadChats();
+ }
  function renderMyProfile(){
    if(!profile)return;
    $('myProfileName').textContent=profile.display_name||'پروفایل من';
@@ -156,10 +159,9 @@ input{width:100%;border:1px solid var(--line);border-radius:11px;padding:12px;ba
    msg('editProfileMsg','در حال ذخیره...');
    const {error}=await db.from('profiles').update({first_name:first,last_name:last,display_name:display,username,phone_e164:phone||null}).eq('id',user.id);
    if(error){msg('editProfileMsg',error.message);return;}
-   const {data,error:readError}=await db.from('profiles').select('id,first_name,last_name,display_name,username,avatar_url').eq('id',user.id).single();
+   const {data,error:readError}=await db.from('profiles').select('id,first_name,last_name,display_name,username,avatar_url,phone_e164').eq('id',user.id).single();
    if(readError){msg('editProfileMsg',readError.message);return;}
-   profile={...data,phone_e164:phone||null};
-   renderMyProfile();hide('profileEditor');msg('chatMsg','پروفایل با موفقیت به‌روزرسانی شد.');
+   profile=data;renderMyProfile();hide('profileEditor');msg('chatMsg','پروفایل با موفقیت به‌روزرسانی شد.');
  };
  $('logout').onclick=async()=>{if(activeChannel)await db.removeChannel(activeChannel);await db.auth.signOut();location.reload();};
  $('tabChats').onclick=()=>{show('chatList');hide('findPanel');};
@@ -174,7 +176,7 @@ input{width:100%;border:1px solid var(--line);border-radius:11px;padding:12px;ba
      if(!conv)continue;
      const {data:others}=await db.from('conversation_members').select('user_id').eq('conversation_id',m.conversation_id).neq('user_id',user.id);
      const otherId=others?.[0]?.user_id;if(!otherId)continue;
-     const {data:p}=await db.from('profiles').select('id,display_name,username').eq('id',otherId).maybeSingle();
+     const {data:p}=await db.from('public_profiles').select('id,display_name,username').eq('id',otherId).maybeSingle();
      const el=document.createElement('div');el.className='item';el.innerHTML='<strong></strong><span class="muted"></span>';el.querySelector('strong').textContent=p?.display_name||'کاربر اجوپک';el.querySelector('span').textContent='@'+(p?.username||'');el.onclick=()=>openChat(m.conversation_id,p?.display_name||p?.username||'گفت‌وگو');$('chatList').appendChild(el);
    }
    if(!members?.length)$('chatList').innerHTML='<p class="muted">هنوز گفت‌وگویی نداری. از «یافتن افراد» شروع کن.</p>';
@@ -182,9 +184,9 @@ input{width:100%;border:1px solid var(--line);border-radius:11px;padding:12px;ba
  $('searchUsers').onclick=async()=>{
    const q=$('userQuery').value.trim().replace(/^@/,'').toLowerCase();if(q.length<2){msg('searchResults','حداقل دو حرف وارد کن.');return;}
    msg('searchResults','در حال جست‌وجو...');
-   const {data,error}=await db.from('profiles').select('id,display_name,username').ilike('username','%'+q+'%').neq('id',user.id).limit(20);
+   const {data,error}=await db.from('public_profiles').select('id,display_name,username').ilike('username','%'+q+'%').neq('id',user.id).limit(20);
    if(error){msg('searchResults',error.message);return;}
-   renderPeople(data||$('searchResults'),$('searchResults'));
+   renderPeople(data||[],$('searchResults'));
  };
  function renderPeople(people,container){
    container.innerHTML='';
