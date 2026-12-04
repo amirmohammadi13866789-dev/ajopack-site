@@ -201,10 +201,11 @@ $("profileForm").onsubmit=async e=>{
 
 async function searchUsers(){
  const q=$("userSearch").value.trim();if(q.length<2){msg("searchResults","حداقل دو نویسه وارد کنید.");return;}
- const {data,error}=await db.from("profiles").select("id,first_name,last_name,display_name,username").neq("id",user.id).or(`username.ilike.%${q}%,display_name.ilike.%${q}%,first_name.ilike.%${q}%`).limit(15);
- if(error){msg("searchResults",error.message);return;}
+ msg("searchResults","در حال جست‌وجو...");
+ const {data,error}=await db.rpc("ajopack_search_users",{search_text:q});
+ if(error){msg("searchResults","خطا در جست‌وجو: "+error.message);return;}
  $("searchResults").innerHTML="";
- (data||[]).forEach(p=>{const d=document.createElement("div");d.className="result";const left=document.createElement("div");left.innerHTML=`<b></b><div class="muted"></div>`;left.querySelector("b").textContent=p.display_name||[p.first_name,p.last_name].filter(Boolean).join(" ")||p.username;left.querySelector(".muted").textContent=p.username?"@"+p.username:"عضو اجوپک";const b=document.createElement("button");b.textContent="پیام";b.onclick=()=>startChat(p.id);d.append(left,b);$("searchResults").append(d);});
+ (data||[]).forEach(p=>{const d=document.createElement("div");d.className="result";const left=document.createElement("div");left.innerHTML=`<b></b><div class="muted"></div>`;left.querySelector("b").textContent=p.display_name||p.username||"عضو اجوپک";left.querySelector(".muted").textContent=p.username?"@"+p.username:"عضو اجوپک";const b=document.createElement("button");b.textContent="پیام";b.onclick=()=>startChat(p.id);d.append(left,b);$("searchResults").append(d);});
  if(!data?.length)msg("searchResults","عضوی با این مشخصات پیدا نشد.");
 }
 $("searchBtn").onclick=searchUsers;$("userSearch").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();searchUsers();}};
