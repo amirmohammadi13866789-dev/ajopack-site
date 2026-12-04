@@ -103,7 +103,7 @@ const SUPABASE_URL = "https://rbgfherwrbbsdramirpn.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_cmgCshvHYK6LdJz49xL3og_-zTDt9pA";
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $ = id => document.getElementById(id);
-let mode="login", user=null, profile=null, activeConversation=null, activeOther=null, channel=null;
+let mode="login", user=null, profile=null, activeConversation=null, activeOther=null, channel=null, membershipChannel=null;
 const msg = (id,text)=>$(id).textContent=text;
 function authMode(next){mode=next;$("nameFields").classList.toggle("hidden",next!=="signup");msg("authTitle",next==="login"?"ورود به اجوپک":"ساخت حساب اجوپک");msg("authSubmit",next==="login"?"ورود":"ثبت‌نام");$("loginTab").className=next==="login"?"":"secondary";$("signupTab").className=next==="signup"?"":"secondary";msg("authMsg","");}
 $("loginTab").onclick=()=>authMode("login");$("signupTab").onclick=()=>authMode("signup");
@@ -141,8 +141,13 @@ async function boot(){
  profile=p;$("auth").classList.add("hidden");$("messenger").classList.remove("hidden");
  msg("myDisplay",p.display_name||p.username||"حساب کاربری");msg("myUsername",p.username?"@"+p.username:u.email);
  await loadChats();
+ // Refresh the inbox when another member creates a conversation with this user.
+ if(membershipChannel) await db.removeChannel(membershipChannel);
+ membershipChannel=db.channel("inbox-memberships-"+u.id)
+  .on("postgres_changes",{event:"INSERT",schema:"public",table:"conversation_members",filter:"user_id=eq."+u.id},async()=>{await loadChats();})
+  .subscribe();
 }
-$("logout").onclick=async()=>{await db.auth.signOut();location.reload();};
+$("logout").onclick=async()=>{if(membershipChannel)await db.removeChannel(membershipChannel);await db.auth.signOut();location.reload();};
 
 $("openProfile").onclick=()=>showProfile();
 $("closeProfile").onclick=$("cancelProfile").onclick=()=>{$("profileModal").classList.add("hidden");};
@@ -240,7 +245,17 @@ async function openChat(conversationId,otherId,prefill){
  await loadMessages();if(channel)await db.removeChannel(channel);
  channel=db.channel("chat-"+conversationId).on("postgres_changes",{event:"INSERT",schema:"public",table:"messages",filter:"conversation_id=eq."+conversationId},payload=>{appendMessage(payload.new);}).subscribe();
 }
-function appendMessage(m){const box=$("messages");if(box.querySelector(".muted"))box.innerHTML="";const el=document.createElement("div");el.className="bubble"+(m.sender_id===user.id?" mine":"");el.textContent=m.body;box.append(el);box.scrollTop=box.scrollHeight;}
+function appendMessage(m){
+ const box=$("messages");
+ // A message may arrive through both the INSERT response and Realtime.
+ if(m.id && box.querySelector('[data-message-id="'+CSS.escape(String(m.id))+'"]'))return;
+ if(box.querySelector(".muted"))box.innerHTML="";
+ const el=document.createElement("div");
+ el.className="bubble"+(m.sender_id===user.id?" mine":"");
+ if(m.id)el.dataset.messageId=String(m.id);
+ el.textContent=m.body;
+ box.append(el);box.scrollTop=box.scrollHeight;
+}
 async function loadMessages(){const {data,error}=await db.from("messages").select("id,sender_id,body,created_at").eq("conversation_id",activeConversation).order("created_at",{ascending:true}).limit(300);if(error){msg("messages",error.message);return;}$("messages").innerHTML="";if(!data?.length){$("messages").innerHTML='<div class="muted" style="margin:auto">هنوز پیامی ارسال نشده است.</div>';return;}data.forEach(appendMessage);}
 $("sendForm").onsubmit=async e=>{e.preventDefault();const body=$("messageInput").value.trim();if(!body||!activeConversation)return;$("sendBtn").disabled=true;const {data,error}=await db.from("messages").insert({conversation_id:activeConversation,sender_id:user.id,body}).select().single();$("sendBtn").disabled=false;if(error){alert(error.message);return;}$("messageInput").value="";appendMessage(data);};
 db.auth.getSession().then(async({data})=>{if(data.session){try{await boot();}catch(e){alert(e.message||"خطا در بارگذاری حساب");}}});
