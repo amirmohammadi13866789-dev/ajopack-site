@@ -222,8 +222,14 @@ async function startChat(otherId){
 async function loadChats(){
  const {data:members,error}=await db.from("conversation_members").select("conversation_id").eq("user_id",user.id);if(error){msg("chatList",error.message);return;}
  const ids=(members||[]).map(x=>x.conversation_id);$("chatList").innerHTML="";if(!ids.length){$("chatList").innerHTML='<div class="muted">هنوز گفت‌وگویی ندارید.</div>';return;}
- const {data:rows,error:e}=await db.from("conversation_members").select("conversation_id,user_id,profiles(id,display_name,username,first_name,last_name)").in("conversation_id",ids).neq("user_id",user.id);if(e){msg("chatList",e.message);return;}
- const seen=new Set();(rows||[]).forEach(r=>{if(seen.has(r.conversation_id))return;seen.add(r.conversation_id);const p=r.profiles;if(!p)return;const el=document.createElement("div");el.className="chatitem";const name=p.display_name||[p.first_name,p.last_name].filter(Boolean).join(" ")||p.username||"عضو";el.innerHTML='<div class="person"><div class="avatar">A</div><div><b></b><small></small></div></div>';el.querySelector("b").textContent=name;el.querySelector("small").textContent=p.username?"@"+p.username:"";el.onclick=()=>openChat(r.conversation_id,p.id,p);$("chatList").append(el);});
+ // Load membership rows and profiles separately; this avoids relying on a
+ // PostgREST foreign-key relationship between conversation_members and profiles.
+ const {data:rows,error:e}=await db.from("conversation_members").select("conversation_id,user_id").in("conversation_id",ids).neq("user_id",user.id);if(e){msg("chatList",e.message);return;}
+ const otherIds=[...new Set((rows||[]).map(r=>r.user_id).filter(Boolean))];
+ if(!otherIds.length){$("chatList").innerHTML='<div class="muted">هنوز گفت‌وگویی ندارید.</div>';return;}
+ const {data:people,error:pe}=await db.from("profiles").select("id,display_name,username,first_name,last_name").in("id",otherIds);if(pe){msg("chatList",pe.message);return;}
+ const byId=new Map((people||[]).map(p=>[p.id,p]));
+ const seen=new Set();(rows||[]).forEach(r=>{if(seen.has(r.conversation_id))return;seen.add(r.conversation_id);const p=byId.get(r.user_id);if(!p)return;const el=document.createElement("div");el.className="chatitem";const name=p.display_name||[p.first_name,p.last_name].filter(Boolean).join(" ")||p.username||"عضو";el.innerHTML='<div class="person"><div class="avatar">A</div><div><b></b><small></small></div></div>';el.querySelector("b").textContent=name;el.querySelector("small").textContent=p.username?"@"+p.username:"";el.onclick=()=>openChat(r.conversation_id,p.id,p);$("chatList").append(el);});
 }
 async function openChat(conversationId,otherId,prefill){
  activeConversation=conversationId;activeOther=otherId;
